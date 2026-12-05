@@ -13,14 +13,22 @@ import os
 
 MAX_CHARS = 160
 
-# --- Call parts -------------------------------------------------------
+# --- Signal constants -------------------------------------------------
+# The raw levels and timeframe the call is built from, kept as named
+# values so the sentence below is assembled from data, not hard-coded
+# prose. Changing the call means changing these three values only.
+LEVEL_BROKEN = "$44,300"   # 24h low taken out — trigger already seen
+TARGET_LEVEL = "$42,000"   # next downside objective
+TIMEFRAME = "Friday"       # deadline for the move
+
+# --- Call parts (derived from the signal constants) -------------------
 ASSET = "Bitcoin"
 DIRECTION = "slides"
-TARGET = "$42,000"
-DEADLINE = "by Friday"
+TARGET = TARGET_LEVEL
+DEADLINE = f"by {TIMEFRAME}"
 
 # Trigger already seen on the tape: the 24h low was taken out.
-TRIGGER = "$44,300 cracked"
+TRIGGER = f"{LEVEL_BROKEN} cracked"
 
 # Mechanism: forced selling feeds on itself while longs are flushed.
 MECHANISM = "liquidations keep cascading"
@@ -30,9 +38,9 @@ ANCHOR = "no real bid wall stands until the 200-day average"
 
 
 def build_line() -> str:
-    """Assemble the single-line call from its parts."""
-    head = f"{ASSET} {DIRECTION} to {TARGET} {DEADLINE}"
-    body = f"{TRIGGER}, {MECHANISM}, and {ANCHOR}"
+    """Assemble the single-line call from its signal constants."""
+    head = " ".join([ASSET, DIRECTION, "to", TARGET, DEADLINE])
+    body = ", ".join([TRIGGER, MECHANISM]) + f", and {ANCHOR}"
     return f"{head}: {body}."
 
 
@@ -42,6 +50,9 @@ def main() -> None:
         f"entry must be 1-{MAX_CHARS} chars, got {len(line)}"
     )
     assert "\n" not in line, "entry must be a single line"
+    assert all(32 <= ord(ch) <= 126 for ch in line), (
+        "entry must contain printable ASCII only"
+    )
 
     out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
     os.makedirs(out_dir, exist_ok=True)
